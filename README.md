@@ -17,12 +17,23 @@ The original notebook fitted feature selection, PCA and the scaler on all 400 ro
 (SPARQL imputation, top-5 correlated features per class, PCA, MinMax, Decision Tree / Random Forest / XGBoost) but
 fits every step inside each fold of a repeated stratified 5-fold cross-validation.
 
-- Honest score: **macro-F1 0.99** (notebook pipeline + XGBoost 0.988 ± 0.014; all features + XGBoost 0.999 ± 0.005).
-  The task is easy: which properties an entity has almost gives away its class.
-- Shuffled-label check: 0.166 macro-F1, near chance (0.20), so nothing leaks.
-- The SPARQL imputation makes no clear difference here (only 0.7% of values are missing).
+What the evaluation covers ([`rebuild/results.md`](rebuild/results.md)):
 
-Full table: [`rebuild/results.md`](rebuild/results.md). Run it:
+- **Metrics chosen for the question:** macro-F1 (main), per-class precision/recall, confusion matrix, macro ROC-AUC,
+  and log loss / Brier / calibration error for the quality of the probabilities.
+- **Honest score:** macro-F1 **0.988** [95% CI 0.972-1.000] for the original pipeline, **0.999** with all features
+  (intervals corrected for overlapping CV folds). A dummy baseline scores 0.067.
+- **Model comparison:** paired corrected t-test on the same folds: no strong model is significantly better than the others.
+- **Nested CV:** tuning features-per-class and PCA inside an inner CV gives 0.992; the tuner mostly drops PCA.
+- **Error analysis:** 18 of 25 errors are wrong guesses of *hotel chain*, and every non-hotel entity it misses is
+  thinly documented on Wikidata (e.g. REDjet: 10 properties vs a median of 20 for airlines).
+- **Feature stability:** the properties picked per class (e.g. IATA/ICAO codes, airline hub, MusicBrainz ID) are
+  picked in 25 of 25 folds.
+- **Checks:** shuffled labels score at chance (no leakage); train and test rows look alike (adversarial ROC-AUC
+  0.46); a learning curve shows 128 rows already reach 0.97; SPARQL imputation makes no significant difference
+  (only 0.7% of values are missing); the 2024 leaky protocol is reproduced (1.000 on one split).
+
+Run it (about 2 minutes, 5 tests):
 
 ```bash
 uv run --no-project --with-requirements rebuild/requirements.txt python rebuild/fetch_properties.py  # optional: refresh the cache
